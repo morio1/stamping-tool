@@ -134,3 +134,14 @@ def test_cancel_is_accounted_for(tmp_path, stamp):
     cert = inspect(certificate(source / "a.pdf"))
     _, rows = batch_export([cert], source, tmp_path / "out", stamp, cancelled=lambda: True)
     assert rows[0]["status"] == "cancelled"
+
+
+def test_signature_elsewhere_does_not_block_clear_stamp_box(tmp_path):
+    path = certificate(tmp_path / "signed-image.pdf")
+    with fitz.open(path) as doc:
+        page = doc[0]
+        page.draw_line((70, 650), (180, 630), color=(.1, .1, .7), width=3)
+        output = tmp_path / "signed.pdf"
+        doc.save(output)
+    cert = inspect(output)
+    assert cert.pages[0].status == "ready"

@@ -19,6 +19,7 @@ Official guidance: [Google app passwords](https://support.google.com/accounts/an
 ## Step-by-step workflow
 
 1. Finish stamping/signing. Inspect the processed PDFs and reconcile the export audit. If stamping and signing in two passes, use the final pass's output folder and audit for email.
+   Select the per-file `audit-...json`, not its `-folders.json` directory-map companion. A multi-page PDF is attached in full; if it contains several students' certificates, do not map that whole PDF to one student's address. Split and review recipient-specific files separately, or send the complete document only to its intended coordinator.
 2. Click **Email reviewed certificates**. The most recent output folder and audit are suggested. You can browse to another processed folder and its corresponding `audit-...json` file.
 3. Click **Create recipient CSV template**. It includes only successful output paths. Fill in the actual email and recipient name from your authoritative student/recipient list. Keep each certificate path unchanged. Save as UTF-8 CSV from Excel.
 4. Browse to that CSV. Enter the sending Google address, subject and message. Supported placeholders are `{name}` and `{certificate}`. The latter expands to the attachment's filename.

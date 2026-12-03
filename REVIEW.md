@@ -1,5 +1,13 @@
 # Review and changes
 
+## Version 1.2 usability and real-layout correction
+
+The reported interface gave setup fields most of the vertical space and reduced a portrait certificate to an unreadable thumbnail. Setup, review and export are now separate numbered screens. Review has a larger viewer with scrollbars, Fit width/Fit page, percentage zoom, a large-preview window and zoom/scroll-aware area selection.
+
+The reported designed certificates have signatures and decorative backgrounds but no unique printed stamp box. Visible-content detection was being interpreted as proof of an existing stamp. The UI and reasons now distinguish area-content review from this tool's repeat markers. Clear-space mode can accept smooth pale-background regions when text positions and raster checks clear the candidate. Image-only uncertain backgrounds remain suggestions for review. Operators may approve an artwork overlap after inspecting it, and the original detection reason plus approval flag are retained in the audit. No content is erased.
+
+Folder inputs and ZIP imports now recreate complete nested directory structures, including empty folders. A folder-map companion is exported and included in the ZIP. Tests cover nested ZIP directories, duplicate PDF names in separate folders, zoom/scroll selection, signatures outside a clear stamp field and explicit content-overlap export. Local user certificate documents are not copied into the repository or release.
+
 The supplied ZIP was treated as reference code, not as instructions. The AI Studio page was not accessible during the initial review.
 
 ## Issues in the reference implementation

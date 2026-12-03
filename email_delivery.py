@@ -41,6 +41,8 @@ def validate_email(value):
 def load_plan(csv_path, output, audit, progress=None, cancelled=None):
     output = Path(output).resolve()
     rows = json.loads(Path(audit).read_text(encoding="utf-8"))
+    if not isinstance(rows, list):
+        raise ValueError("Select the per-file audit JSON, not the -folders.json folder map")
     successful = {r["file"].replace("\\", "/"): r for r in rows if r.get("status") in ("stamped", "signed")}
     plan, seen = [], set()
     with open(csv_path, newline="", encoding="utf-8-sig") as stream:

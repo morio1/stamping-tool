@@ -10,6 +10,7 @@ output/
 audit-*.json
 *.zip
 /Live Stamping/
+/stamping-tool-main/
 recipients*.csv
 email-delivery.jsonl
 .email-send.lock

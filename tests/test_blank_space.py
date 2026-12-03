@@ -47,3 +47,17 @@ def test_raster_content_is_avoided(tmp_path):
         result = detect_blank_space(page)
         assert result.status == "ready"
         assert not fitz.Rect(result.rect).intersects(blocked)
+
+
+def test_pale_background_with_text_geometry_allows_stamp_away_from_signature():
+    from blank_space import detect_blank_space
+    with fitz.open() as doc:
+        page = doc.new_page(width=595, height=842)
+        page.draw_rect(page.rect, fill=(1, .98, .7), color=None)
+        page.insert_text((100, 150), "Certificate of Recognition", fontsize=18)
+        signature = fitz.Rect(60, 680, 240, 735)
+        page.draw_line((60, 730), (235, 685), color=(.1, .1, .7), width=3)
+        result = detect_blank_space(page)
+        assert result.status == "ready", result.reason
+        assert not fitz.Rect(result.rect).intersects(signature)
+        assert not page.get_textbox(fitz.Rect(result.rect)).strip()

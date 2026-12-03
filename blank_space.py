@@ -1,6 +1,6 @@
 """Find a conservative, text-free and visibly clear region without a stamp label."""
 import pymupdf as fitz
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 
 from stamper import MARKER, Placement
 
@@ -17,12 +17,18 @@ def detect_blank_space(page):
     # Raster checking also catches scanned text, lines, logos, images and annotations.
     pix = page.get_pixmap(matrix=fitz.Matrix(1, 1), colorspace=fitz.csRGB, alpha=False)
     image = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-    occupied = image.convert("L").point(lambda value: 255 if value < 245 else 0)
+    grey = image.convert("L")
+    occupied = grey.point(lambda value: 255 if value < 245 else 0)
+    # Smooth pale backgrounds should prompt review, not be called an existing stamp.
+    edges = ImageChops.difference(grey, grey.filter(ImageFilter.GaussianBlur(5)))
+    strong_marks = ImageChops.lighter(grey.point(lambda value: 255 if value < 175 else 0),
+                                      edges.point(lambda value: 255 if value > 12 else 0))
     right, bottom = display.width - margin - width, display.height - margin - height
     locations = [(right, bottom), (margin, bottom)]
     for y in range(int(bottom), margin - 1, -18):
         for x in range(int(right), margin - 1, -18):
             locations.append((x, y))
+    background_suggestion = None
     for x, y in locations:
         candidate = fitz.Rect(x, y, x + width, y + height)
         padded = candidate + (-clearance, -clearance, clearance, clearance)
@@ -30,10 +36,21 @@ def detect_blank_space(page):
         padded_unrotated = padded * page.derotation_matrix
         if any(word.intersects(padded_unrotated) for word in words):
             continue
-        pixels = occupied.crop((int(padded.x0), int(padded.y0), int(padded.x1 + 1), int(padded.y1 + 1)))
+        crop = (int(padded.x0), int(padded.y0), int(padded.x1 + 1), int(padded.y1 + 1))
+        pixels = occupied.crop(crop)
         if pixels.getbbox() is not None:
+            if background_suggestion is None and strong_marks.crop(crop).getbbox() is None:
+                background_suggestion = rect
             continue
         return Placement(tuple(rect), "ready",
                          "Clear space found with an 8-point buffer; no extracted words or visible marks detected. Check its visual suitability.",
+                         "blank-space")
+    if background_suggestion is not None:
+        if words:
+            return Placement(tuple(background_suggestion), "ready",
+                             "Text positions and rendered marks were checked: this pale-background area has no detected words or strong marks. Artwork and signatures elsewhere are preserved; inspect the preview for suitability.",
+                             "blank-space")
+        return Placement(tuple(background_suggestion), "review",
+                         "Suggested space is clear of detected words and strong marks, but has pale background artwork. Inspect the large preview and approve or move it; no stamp is confirmed here.",
                          "blank-space")
     return Placement(None, "review", "No sufficiently clear area found. Draw and review a suitable area; nothing will be stamped automatically.", "blank-space")

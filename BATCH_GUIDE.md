@@ -10,6 +10,8 @@ Automatic placement is conditional on recognizable geometry and a clear field. A
 
 ## Recommended workflow
 
+Use the numbered **Start → Review → Export** screens. For a certificate with no printed stamp field, select the clear-space module rather than labelled-box stamping. Use zoom and Large preview before approving artwork/background warnings. A signature elsewhere is not treated as a stamp; only the proposed placement area is checked.
+
 1. Keep the original ZIP or folder as a backup. Select the stamp module and your PNG/JPEG image. Transparent PNG is preferred; use white-background removal for a JPEG only after checking the preview.
 2. Select the certificate folder or import ZIP files. Choose a fresh output folder and the intended target pages. Use first for single-page certificates; choose all only when every page should receive a stamp.
 3. Read the batch summary. It counts complete PDFs, so a file with any unclear selected page is excluded from automatic processing. Existing output filenames are counted separately and never overwritten.
@@ -20,6 +22,8 @@ Automatic placement is conditional on recognizable geometry and a clear field. A
 8. Review skipped/error cases separately. Use a fresh output folder for a corrected run. The current tool refuses existing outputs; it does not automatically verify and resume a previous batch.
 
 The signature module uses the same preview and export workflow, with a unique signatory role and nearby signature line. It applies a visible image, not a cryptographic PDF signature.
+
+Version 1.2 recreates the entire input directory tree in the output folder/ZIP, including empty subfolders, and saves an `audit-...-folders.json` companion. Successful PDFs retain their original paths and names. Skipped PDFs are accounted for in the per-file audit; non-PDF contents remain in the source. All pages is now the desktop default, so inspect the page count as well as the PDF count before exporting.
 
 ## Handling a redesigned certificate
 

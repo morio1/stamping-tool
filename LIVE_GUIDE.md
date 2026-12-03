@@ -10,12 +10,20 @@ Install Python 3.11+ with its launcher and Tcl/Tk, then double-click **start.bat
 
 ## Choose a module
 
+The numbered sections are **1 Start & module**, **2 Review & place**, and **3 Export & email**. On Start, choose one of the three clearly labelled module cards and select your folder/ZIP and image. Scanning takes you to Review. On Review, zoom and approve placements. On Export, save copies, a folder map, the audit and the optional ZIP; Gmail is a separate explicit step.
+
 - **stamp:** find the labelled stamp box on each certificate.
 - **blank-space:** find a clear area when no stamp box is specified. Preview the visual suitability before exporting.
 - **signature:** find the intended signatory role and line, then fit a visible signature image above it.
 - **Email reviewed certificates:** after PDF export and review, match recipients to final PDFs and send through Gmail using the separate reviewed delivery screen.
 
 Choose a source folder or import ZIP files, select the matching image and a fresh output folder, scan, review the summary and previews, then export. Enable per-page approval when every selected page must be checked. Output is individual PDFs, an audit JSON and an optional batch ZIP. Originals are preserved.
+
+The default is all pages: a seven-page PDF remains a seven-page PDF, with each selected page checked independently. Fit width, Fit page, zoom percentages, scrollbars and Large preview make the certificate readable. Dragging to choose an area works at every zoom/scroll position.
+
+Content/artwork warnings do not prove a certificate has a stamp. An existing signature elsewhere does not prohibit stamping a different area. Choose **Stamp in a clear space** when there is no printed field. Smooth pale backgrounds can be ready when text geometry and rendered marks both establish clear space; uncertain image-only backgrounds require review and approval. If a manually drawn area contains artwork, explicit content-overlap approval is available and recorded; avoid covering words or existing signatures.
+
+Source subfolders and empty folders are recreated in the output folder and ZIP. Successful PDFs retain their original relative paths and filenames. A folder-map JSON records the hierarchy; skipped PDFs are accounted for in the separate per-file audit. Non-PDF file contents are left in the source.
 
 For stamp and signature together, stamp first, then select the stamped output as the signature input and use a fresh final output folder. Email from that final output using its audit. No emails are sent automatically after export.
 

@@ -15,6 +15,8 @@ The source repository keeps development files so future changes remain testable.
 | `start.bat` | Windows launcher: create a local environment when needed, install missing requirements, and start the desktop UI |
 | `requirements.txt` | PyMuPDF and Pillow dependency ranges |
 | `app.py` | Main desktop workflow: folder/ZIP input, module selection, previews, manual placement, approval, preflight totals and PDF/ZIP export |
+| `pdf_preview.py` | Shared scrollable PDF viewer with Fit width/Fit page/percentage zoom and accurate drag selection after zooming/panning |
+| `folder_structure.py` | Read and mirror the input hierarchy, preserve empty directories, and write the folder-map companion |
 | `stamper.py` | Shared certificate analysis, stamp-box recognition, occupancy checks, source hashes, protected-input checks, per-page image insertion and auditable export |
 | `blank_space.py` | Opt-in clear-region detection without a stamp label; checks word boxes and rendered marks with a clearance buffer |
 | `signatures.py` | Match a unique signatory label to a nearby line and check the signature area; separate repeat-signature tracking |
@@ -58,3 +60,5 @@ The source repository keeps development files so future changes remain testable.
 6. Open Gmail delivery, map final successful PDFs to recipient addresses, review messages/attachments and explicitly send within the account's quota.
 
 Developer attribution is displayed in the app/docs, not printed onto official certificates. Placement and signature checks are heuristics; they do not certify authenticity or replace operator review. SMTP acceptance is not proof of inbox delivery.
+
+Version 1.2 separates the UI into Start/module, Review/placement and Export/email. Setup controls no longer take space from the PDF viewer. Content warnings are distinguished from the tool's own repeat markers; operators can explicitly approve reviewed artwork overlap, with that decision retained in the audit. Use the complete latest runtime ZIP when upgrading: copying only `app.py` would omit its viewer and folder-mapping dependencies.

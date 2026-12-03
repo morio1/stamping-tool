@@ -154,3 +154,89 @@ def test_email_workspace_opens_without_connecting(desktop_window):
     assert window.email_window.password.get() == ""
     window.email_window.destroy()
     window.email_window = None
+
+
+@pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="Desktop display required")
+def test_segmented_zoom_preview_and_explicit_artwork_approval(tmp_path, stamp, desktop_window, monkeypatch):
+    import pymupdf as fitz
+    from app import messagebox
+    from stamper import digest
+    window = desktop_window
+    window.operation.set("stamp")
+    window.reset_analysis()
+
+
+    source = tmp_path / "input"
+    (source / "Region" / "Course").mkdir(parents=True)
+    (source / "Empty").mkdir()
+    path = source / "Region" / "Course" / "decorated.pdf"
+    with fitz.open() as doc:
+        page = doc.new_page(width=595, height=842)
+        page.draw_rect(page.rect, fill=(1, 1, .75), color=None)
+        page.insert_text((60, 120), "Certificate of Recognition", fontsize=18)
+        page.draw_line((60, 700), (170, 680), color=(.1, .1, .7), width=3)
+        doc.save(path)
+    original = digest(path)
+    image = tmp_path / "stamp.png"
+    image.write_bytes(stamp)
+    window.stamp.set(str(image))
+    window.source.set(str(source))
+    window.output.set(str(tmp_path / "output"))
+    window.certificates = [inspect(path)]
+    window.populate_tree(window.certificates)
+    window.tree.selection_set("0")
+    window.notebook.select(window.review_tab)
+    window.select()
+    assert len(window.notebook.tabs()) == 3
+    assert window.tree.parent("0") == "folder:Region/Course"
+    assert window.tree.exists("folder:Empty")
+    window.viewer.zoom.set("200%")
+    window.preview()
+    assert window.render_context[0] == 2
+    scale, ox, oy, _, _ = window.render_context
+    chosen = fitz.Rect(320, 600, 490, 670)
+    converted = window.viewer.page_rect((ox + chosen.x0*scale, oy + chosen.y0*scale),
+                                       (ox + chosen.x1*scale, oy + chosen.y1*scale))
+    assert tuple(converted) == pytest.approx(tuple(chosen))
+    window.apply_custom_area(chosen)
+    assert window.current.pages[0].status == "occupied"
+    monkeypatch.setattr(messagebox, "askyesno", lambda *args, **kwargs: True)
+    window.approve()
+    assert window.current.pages[0].status == "approved"
+    assert window.current.pages[0].overlap_approved
+    from stamper import batch_export
+    audit, rows = batch_export(window.certificates, source, tmp_path / "output", stamp)
+    assert rows[0]["status"] == "stamped"
+    assert rows[0]["placements"][0]["overlap_approved"] is True
+    with fitz.open(tmp_path / "output" / "Region" / "Course" / "decorated.pdf") as result:
+        assert "Certificate of Recognition" in result[0].get_text()
+        assert any(drawing.get("color") and drawing["color"][2] > .6 for drawing in result[0].get_drawings())
+    assert digest(path) == original
+    window.viewer.zoom.set("Fit width")
+    window.reset_analysis()
+
+
+@pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="Desktop display required")
+def test_zoomed_area_selection_accounts_for_scroll(tmp_path, desktop_window, monkeypatch):
+    from types import SimpleNamespace
+    window = desktop_window
+    source = tmp_path / "input"
+    path = certificate(source / "a.pdf")
+    window.source.set(str(source))
+    window.output.set(str(tmp_path / "output"))
+    window.operation.set("stamp")
+    window.current = inspect(path)
+    window.viewer.zoom.set("200%")
+    window.preview()
+    canvas = window.viewer.canvas
+    canvas.yview_moveto(.4)
+    selected = []
+    monkeypatch.setattr(window.viewer, "on_area", selected.append)
+    window.viewer.drag_start(SimpleNamespace(x=60, y=20))
+    window.viewer.drag_end(SimpleNamespace(x=180, y=100))
+    assert len(selected) == 1
+    assert selected[0].height == pytest.approx(40)
+    assert selected[0].y0 > 200
+    window.viewer.zoom.set("Fit width")
+    window.current = None
+    window.clear_previews()

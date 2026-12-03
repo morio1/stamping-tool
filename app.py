@@ -19,9 +19,9 @@ from dataclasses import asdict
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Cert Stamp Pro | Certificate workspace")
-        self.geometry("1280x860")
-        self.minsize(1000, 700)
+        self.title("Cert Stamp Pro 1.2 | Start · Review · Export")
+        self.geometry("1380x900")
+        self.minsize(1050, 740)
         self.configure(bg="#edf2f7")
         self.events = queue.Queue()
         self.cancel = threading.Event()
@@ -34,6 +34,8 @@ class App(tk.Tk):
         self.import_session = None
         self.email_window = None
         self.last_audit = ""
+        self.large_window = None
+        self.large_viewer = None
         self.zip_output = tk.BooleanVar(value=True)
         self.output = tk.StringVar()
         self.stamp = tk.StringVar()
@@ -41,9 +43,9 @@ class App(tk.Tk):
         self.operation = tk.StringVar(value="stamp")
         self.field_label = tk.StringVar()
         self.require_approval = tk.BooleanVar(value=False)
-        self.status = tk.StringVar(value="Choose a certificate folder and your stamp image to begin.")
-        self.batch_summary = tk.StringVar(value="Scan a batch to see readiness totals before export.")
-        self.mode = tk.StringVar(value="first")
+        self.status = tk.StringVar(value="Start by choosing a module, then select a folder or ZIP batch.")
+        self.batch_summary = tk.StringVar(value="Scan a batch to see ready and review totals.")
+        self.mode = tk.StringVar(value="all")
         self.opacity = tk.DoubleVar(value=0.90)
         self.white = tk.BooleanVar(value=False)
         self.ocr = tk.BooleanVar(value=False)
@@ -51,136 +53,165 @@ class App(tk.Tk):
         self.photo = None
         self.render_context = None
         self.start_point = None
+        self.controls = []
+        self.file_rows = []
         style = ttk.Style(self)
         style.theme_use("clam")
-        style.configure("TButton", padding=7)
-        style.configure("TLabel", background="#edf2f7", font=("Segoe UI", 10))
-        style.configure("Treeview", rowheight=30, font=("Segoe UI", 10))
-        header = tk.Frame(self, bg="#102a43", padx=24, pady=18)
+        style.configure("TButton", padding=(9, 6), font=("Segoe UI", 10))
+        style.configure("TLabel", font=("Segoe UI", 10))
+        style.configure("TNotebook.Tab", padding=(24, 10), font=("Segoe UI", 11, "bold"))
+        style.configure("Treeview", rowheight=28, font=("Segoe UI", 10))
+        style.configure("Primary.TButton", background="#176a77", foreground="white", padding=(18, 10))
+        header = tk.Frame(self, bg="#102a43", padx=18, pady=10)
         header.pack(fill="x")
-        tk.Label(header, text="CERT STAMP PRO", bg="#102a43", fg="white",
-                 font=("Segoe UI", 22, "bold")).pack(anchor="w")
-        tk.Label(header, text="Developed by Willy Wanjau  |  github.com/morio1  |  Preview and batch export",
-                 bg="#102a43", fg="#b9d9ed", font=("Segoe UI", 11)).pack(anchor="w")
-        settings = ttk.Frame(self, padding=14)
-        settings.pack(fill="x")
-        self.controls = []
-        for row, (label, var, command) in enumerate([
-            ("Folder / ZIP batch", self.source_display, self.choose_source),
-            ("Output folder", self.output, self.choose_output),
-            ("Stamp PNG / JPG", self.stamp, self.choose_stamp),
-            ("Signature PNG / JPG", self.signature, self.choose_signature)]):
-            ttk.Label(settings, text=label, width=20).grid(row=row, column=0, sticky="w")
-            entry = ttk.Entry(settings, textvariable=var, state="readonly")
-            entry.grid(row=row, column=1, sticky="ew", pady=3)
-            button = ttk.Button(settings, text="Browse…", command=command)
-            button.grid(row=row, column=2, padx=8)
+        tk.Label(header, text="CERT STAMP PRO", bg="#102a43", fg="white", font=("Segoe UI", 19, "bold")).pack(side="left")
+        tk.Label(header, text="Developed by Willy Wanjau  |  github.com/morio1", bg="#102a43", fg="#c6dce9", font=("Segoe UI", 10)).pack(side="right")
+        footer = ttk.Frame(self, padding=(14, 6))
+        footer.pack(side="bottom", fill="x")
+        ttk.Label(footer, textvariable=self.status, wraplength=1100).pack(fill="x")
+        self.progress = ttk.Progressbar(footer, mode="determinate")
+        self.progress.pack(fill="x", pady=(4, 0))
+        self.notebook = ttk.Notebook(self)
+        self.notebook.pack(fill="both", expand=True, padx=12, pady=8)
+        self.start_tab, self.review_tab, self.export_tab = (ttk.Frame(self.notebook, padding=14) for _ in range(3))
+        self.notebook.add(self.start_tab, text="1   Start & module")
+        self.notebook.add(self.review_tab, text="2   Review & place")
+        self.notebook.add(self.export_tab, text="3   Export & email")
+
+        ttk.Label(self.start_tab, text="Choose what you want to do", font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(0, 8))
+        modules = ttk.Frame(self.start_tab)
+        modules.pack(fill="x")
+        for column, (value, title, description) in enumerate([
+            ("stamp", "Stamp a printed box", "For certificates with a labelled stamp or seal field."),
+            ("blank-space", "Stamp in a clear space", "No printed stamp box? Find space away from text and signatures."),
+            ("signature", "Add a signature", "Place a signature above the intended signatory line.")]):
+            modules.columnconfigure(column, weight=1)
+            card = ttk.LabelFrame(modules, padding=12)
+            card.grid(row=0, column=column, sticky="nsew", padx=(0, 8))
+            button = ttk.Radiobutton(card, text=title, variable=self.operation, value=value, command=self.reset_analysis)
+            button.pack(anchor="w")
+            ttk.Label(card, text=description, wraplength=300).pack(anchor="w", pady=(8, 0))
             self.controls.append(button)
-        settings.columnconfigure(1, weight=1)
-        zip_button = ttk.Button(settings, text="Import ZIP files…", command=self.choose_zip)
-        zip_button.grid(row=0, column=3)
-        self.controls.append(zip_button)
-        module_bar = ttk.Frame(self, padding=(14, 0, 14, 8))
-        module_bar.pack(fill="x")
-        ttk.Label(module_bar, text="Module:").pack(side="left")
-        modules = ttk.Combobox(module_bar, textvariable=self.operation, values=("stamp", "blank-space", "signature"),
-                               state="readonly", width=12)
-        modules.pack(side="left", padx=8)
-        modules.bind("<<ComboboxSelected>>", lambda event: self.reset_analysis())
-        self.controls.append(modules)
-        ttk.Label(module_bar, text="Field label / signatory role (optional):").pack(side="left")
-        label_entry = ttk.Entry(module_bar, textvariable=self.field_label, width=28)
-        label_entry.pack(side="left", padx=8)
-        label_entry.bind("<KeyRelease>", lambda event: self.reset_analysis())
-        self.controls.append(label_entry)
-        ttk.Label(module_bar, text="Examples: Official Seal, Principal, Registrar").pack(side="left")
-        options = ttk.Frame(self, padding=(14, 0, 14, 10))
-        options.pack(fill="x")
+        source_frame = ttk.LabelFrame(self.start_tab, text="Source and destination", padding=12)
+        source_frame.pack(fill="x", pady=12)
+        source_frame.columnconfigure(1, weight=1)
+        for row, (label, variable, command) in enumerate([
+            ("Certificate folder / ZIP", self.source_display, self.choose_source),
+            ("Save processed PDFs to", self.output, self.choose_output)]):
+            ttk.Label(source_frame, text=label, width=24).grid(row=row, column=0, sticky="w")
+            ttk.Entry(source_frame, textvariable=variable, state="readonly").grid(row=row, column=1, sticky="ew", pady=4)
+            button = ttk.Button(source_frame, text="Browse…", command=command)
+            button.grid(row=row, column=2, padx=6)
+            self.controls.append(button)
+        button = ttk.Button(source_frame, text="Import ZIP files…", command=self.choose_zip)
+        button.grid(row=0, column=3)
+        self.controls.append(button)
+        ttk.Label(source_frame, text="Subfolders, PDF names and empty folders are preserved. Originals are not changed.").grid(row=2, column=1, sticky="w", pady=(5, 0))
+        image_frame = ttk.LabelFrame(self.start_tab, text="Select your image and placement settings", padding=12)
+        image_frame.pack(fill="x")
+        image_frame.columnconfigure(1, weight=1)
+        for row, (label, variable, command) in enumerate([
+            ("Stamp image (PNG / JPEG)", self.stamp, self.choose_stamp),
+            ("Signature image (optional)", self.signature, self.choose_signature)]):
+            ttk.Label(image_frame, text=label, width=24).grid(row=row, column=0, sticky="w")
+            ttk.Entry(image_frame, textvariable=variable, state="readonly").grid(row=row, column=1, sticky="ew", pady=4)
+            button = ttk.Button(image_frame, text="Browse…", command=command)
+            button.grid(row=row, column=2, padx=6)
+            self.controls.append(button)
+        ttk.Label(image_frame, text="Field label / signatory role", width=24).grid(row=2, column=0, sticky="w")
+        entry = ttk.Entry(image_frame, textvariable=self.field_label)
+        entry.grid(row=2, column=1, sticky="ew", pady=4)
+        entry.bind("<KeyRelease>", lambda event: self.reset_analysis())
+        self.controls.append(entry)
+        ttk.Label(image_frame, text="Optional: Principal, Registrar, Official Seal. Not used in clear-space mode.").grid(row=3, column=1, sticky="w")
+        options = ttk.Frame(image_frame)
+        options.grid(row=4, column=0, columnspan=3, sticky="w", pady=(10, 0))
         ttk.Label(options, text="Target pages:").pack(side="left")
-        combo = ttk.Combobox(options, textvariable=self.mode, values=("first", "last", "all"),
-                             width=8, state="readonly")
-        combo.pack(side="left", padx=7)
+        combo = ttk.Combobox(options, textvariable=self.mode, values=("all", "first", "last"), state="readonly", width=7)
+        combo.pack(side="left", padx=6)
         combo.bind("<<ComboboxSelected>>", lambda event: self.refresh_states())
         self.controls.append(combo)
-        for text, var in [("Remove white image background", self.white), ("OCR scanned pages", self.ocr)]:
-            control = ttk.Checkbutton(options, text=text, variable=var, command=self.preview)
-            control.pack(side="left", padx=10)
-            self.controls.append(control)
-        ttk.Label(options, text="Ink strength").pack(side="left", padx=8)
-        control = ttk.Scale(options, from_=0.2, to=1, variable=self.opacity,
-                            command=lambda value: self.schedule_preview())
-        control.pack(side="left")
-        self.controls.append(control)
-        approval_bar = ttk.Frame(self, padding=(14, 0, 14, 8))
-        approval_bar.pack(fill="x")
-        review_option = ttk.Checkbutton(approval_bar, text="Require approval for each selected page",
-                                       variable=self.require_approval, command=self.refresh_states)
-        review_option.pack(side="left", padx=8)
-        self.controls.append(review_option)
-        email_button = ttk.Button(approval_bar, text="Email reviewed certificates…", command=self.open_email)
-        email_button.pack(side="right")
-        self.controls.append(email_button)
-        actions = ttk.Frame(self, padding=(14, 0, 14, 10))
-        actions.pack(fill="x")
-        self.scan_button = ttk.Button(actions, text="1   Scan folder", command=self.scan)
-        self.scan_button.pack(side="left")
-        self.export_button = ttk.Button(actions, text="2   Export ready certificates", command=self.export)
-        self.export_button.pack(side="left", padx=8)
-        self.controls.extend([self.scan_button, self.export_button])
-        review_button = ttk.Button(actions, text="Save review report", command=self.save_review)
-        review_button.pack(side="left", padx=5)
-        self.controls.append(review_button)
-        zip_check = ttk.Checkbutton(actions, text="Also create ZIP", variable=self.zip_output)
-        zip_check.pack(side="left", padx=5)
-        self.controls.append(zip_check)
-        ttk.Button(actions, text="Cancel job", command=self.cancel.set).pack(side="left")
-        self.progress = ttk.Progressbar(actions, mode="determinate")
-        self.progress.pack(side="right", fill="x", expand=True, padx=14)
-        ttk.Label(self, textvariable=self.batch_summary, padding=(14, 0, 14, 8), wraplength=1100).pack(fill="x")
-        pane = ttk.Panedwindow(self, orient="horizontal")
-        pane.pack(fill="both", expand=True, padx=14)
-        left = ttk.Frame(pane)
-        right = ttk.Frame(pane)
-        pane.add(left, weight=2)
-        pane.add(right, weight=5)
+        for label, variable in [("Remove white image background", self.white), ("OCR when available", self.ocr)]:
+            check = ttk.Checkbutton(options, text=label, variable=variable, command=self.preview)
+            check.pack(side="left", padx=10)
+            self.controls.append(check)
+        ttk.Label(options, text="Ink strength").pack(side="left", padx=(12, 4))
+        scale = ttk.Scale(options, from_=.2, to=1, variable=self.opacity, command=lambda value: self.schedule_preview())
+        scale.pack(side="left")
+        self.controls.append(scale)
+        ttk.Label(self.start_tab, text="Choose all pages when one PDF contains several students' certificates. A signature elsewhere is not proof of a stamp.", wraplength=1100).pack(anchor="w", pady=10)
+        self.scan_button = ttk.Button(self.start_tab, text="Start: scan certificates →", style="Primary.TButton", command=self.scan)
+        self.scan_button.pack(anchor="e")
+        self.controls.append(self.scan_button)
+
+        ttk.Label(self.review_tab, textvariable=self.batch_summary, wraplength=1200).pack(fill="x", pady=(0, 7))
+        pane = ttk.Panedwindow(self.review_tab, orient="horizontal")
+        pane.pack(fill="both", expand=True)
+        left, right = ttk.Frame(pane), ttk.Frame(pane)
+        pane.add(left, weight=1)
+        pane.add(right, weight=4)
         self.tree = ttk.Treeview(left, columns=("state",), show="tree headings", selectmode="browse")
-        self.tree.heading("#0", text="Certificates / regional folders")
+        self.tree.heading("#0", text="Input folders / certificates")
         self.tree.heading("state", text="Check")
-        self.tree.column("#0", width=260)
-        self.tree.column("state", width=100)
+        self.tree.column("#0", width=210, minwidth=140)
+        self.tree.column("state", width=92, minwidth=85, stretch=False)
         scrollbar = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True)
         self.tree.bind("<<TreeviewSelect>>", self.select)
-        self.tree.tag_configure("review", foreground="#a65a00")
-        self.tree.tag_configure("ready", foreground="#17785b")
-        self.tree.tag_configure("occupied", foreground="#b42318")
-        self.tree.tag_configure("stamped", foreground="#536579")
-        self.tree.tag_configure("signed", foreground="#536579")
+        self.tree.bind("<Double-1>", lambda event: self.open_large_preview())
+        for tag, colour in [("review", "#a65a00"), ("occupied", "#a65a00"), ("ready", "#17785b"), ("stamped", "#536579"), ("signed", "#536579")]:
+            self.tree.tag_configure(tag, foreground=colour)
         bar = ttk.Frame(right)
         bar.pack(fill="x")
-        ttk.Button(bar, text="◀ PDF", command=lambda: self.turn_certificate(-1)).pack(side="left")
-        ttk.Button(bar, text="PDF ▶", command=lambda: self.turn_certificate(1)).pack(side="left")
-        ttk.Button(bar, text="◀ Page", command=lambda: self.turn(-1)).pack(side="left")
-        ttk.Button(bar, text="Page ▶", command=lambda: self.turn(1)).pack(side="left")
-        bar = ttk.Frame(right)
-        bar.pack(fill="x", pady=(4, 0))
-        ttk.Checkbutton(bar, text="Show image preview", variable=self.overlay,
-                        command=self.preview).pack(side="left", padx=8)
-        ttk.Button(bar, text="Approve this area", command=self.approve).pack(side="right")
-        ttk.Button(bar, text="Recheck page", command=self.recheck).pack(side="right")
-        self.detail = tk.StringVar(value="Select a certificate to view every page.")
-        ttk.Label(right, textvariable=self.detail, wraplength=690).pack(fill="x", pady=8)
-        self.canvas = tk.Canvas(right, bg="#d6e1eb", highlightthickness=0)
-        self.canvas.pack(fill="both", expand=True)
-        self.canvas.bind("<ButtonPress-1>", self.drag_start)
-        self.canvas.bind("<B1-Motion>", self.drag_move)
-        self.canvas.bind("<ButtonRelease-1>", self.drag_end)
-        self.canvas.bind("<Configure>", lambda event: self.schedule_preview())
-        ttk.Label(self, text="Draw a rectangle in the preview to set a custom image area. Amber areas require review.",
-                  padding=(14, 8)).pack(anchor="w")
-        ttk.Label(self, textvariable=self.status, padding=(14, 5)).pack(fill="x")
+        for label, command in [("◀ PDF", lambda: self.turn_certificate(-1)), ("PDF ▶", lambda: self.turn_certificate(1)),
+                               ("◀ Page", lambda: self.turn(-1)), ("Page ▶", lambda: self.turn(1))]:
+            ttk.Button(bar, text=label, command=command).pack(side="left", padx=2)
+        ttk.Checkbutton(bar, text="Show image", variable=self.overlay, command=self.preview).pack(side="left", padx=8)
+        ttk.Button(bar, text="Approve placement", command=self.approve).pack(side="right")
+        self.detail = tk.StringVar(value="Select a certificate to inspect it.")
+        ttk.Label(right, textvariable=self.detail, wraplength=1000).pack(fill="x", pady=5)
+        from pdf_preview import PDFPreview
+        self.viewer = PDFPreview(right, self.schedule_preview, self.apply_custom_area, self.open_large_preview)
+        self.viewer.pack(fill="both", expand=True)
+        self.canvas = self.viewer.canvas
+        bottom = ttk.Frame(self.review_tab)
+        bottom.pack(fill="x", pady=(6, 0))
+        ttk.Button(bottom, text="← Back to setup", command=lambda: self.notebook.select(self.start_tab)).pack(side="left")
+        ttk.Button(bottom, text="Find a clear area", command=self.suggest_clear_area).pack(side="left", padx=6)
+        ttk.Button(bottom, text="Recheck page", command=self.recheck).pack(side="left")
+        ttk.Button(bottom, text="Next: export →", command=lambda: self.notebook.select(self.export_tab)).pack(side="right")
+
+        ttk.Label(self.export_tab, text="Save your reviewed batch", font=("Segoe UI", 17, "bold")).pack(anchor="w")
+        ttk.Label(self.export_tab, textvariable=self.batch_summary, wraplength=1150).pack(fill="x", pady=14)
+        destination = ttk.LabelFrame(self.export_tab, text="Output", padding=14)
+        destination.pack(fill="x")
+        ttk.Entry(destination, textvariable=self.output, state="readonly").pack(side="left", fill="x", expand=True)
+        button = ttk.Button(destination, text="Choose folder…", command=self.choose_output)
+        button.pack(side="right", padx=6)
+        self.controls.append(button)
+        for label, variable, command in [("Also create a ZIP with the same subfolders", self.zip_output, None),
+                                         ("Require explicit approval for every selected page", self.require_approval, self.refresh_states)]:
+            check = ttk.Checkbutton(self.export_tab, text=label, variable=variable, command=command)
+            check.pack(anchor="w", pady=10)
+            self.controls.append(check)
+        ttk.Label(self.export_tab, text="You receive individual PDFs in the original folder hierarchy, a per-file audit, a folder map, and an optional ZIP.\nUnclear pages are reported, and existing output PDFs are never overwritten.", wraplength=1100).pack(anchor="w", pady=14)
+        buttons = ttk.Frame(self.export_tab)
+        buttons.pack(fill="x", pady=8)
+        self.export_button = ttk.Button(buttons, text="Export processed copies", style="Primary.TButton", command=self.export)
+        self.export_button.pack(side="left")
+        self.controls.append(self.export_button)
+        for label, command in [("Save review report", self.save_review), ("Cancel job", self.cancel.set)]:
+            button = ttk.Button(buttons, text=label, command=command)
+            button.pack(side="left", padx=7)
+            if label != "Cancel job": self.controls.append(button)
+        ttk.Separator(self.export_tab).pack(fill="x", pady=20)
+        ttk.Label(self.export_tab, text="After export: review and email", font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        ttk.Label(self.export_tab, text="Match final PDFs to recipients, preview attachments and explicitly send through Gmail. Export never sends emails automatically.", wraplength=1100).pack(anchor="w", pady=8)
+        button = ttk.Button(self.export_tab, text="Open Gmail delivery…", command=self.open_email)
+        button.pack(anchor="w")
+        self.controls.append(button)
         self.after(100, self.poll)
         self.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -205,11 +236,12 @@ class App(tk.Tk):
                 self.import_session = None
             self.source.set(str(Path(path).resolve()))
             self.source_display.set(path)
-            self.output.set(str(Path(path).parent / (Path(path).name + " - stamped")))
+            suffix = " - signed" if self.operation.get() == "signature" else " - stamped"
+            self.output.set(str(Path(path).parent / (Path(path).name + suffix)))
             self.certificates = []
             self.current = None
             self.tree.delete(*self.tree.get_children())
-            self.canvas.delete("all")
+            self.clear_previews()
             self.update_summary()
 
     def choose_zip(self):
@@ -219,7 +251,8 @@ class App(tk.Tk):
             return
         ocr = self.ocr.get()
         operation, label = self.operation.get(), self.field_label.get().strip()
-        output = str(Path(paths[0]).parent / (Path(paths[0]).stem + " - stamped"))
+        suffix = " - signed" if self.operation.get() == "signature" else " - stamped"
+        output = str(Path(paths[0]).parent / (Path(paths[0]).stem + suffix))
         def run():
             session, root = import_archives(paths,
                 lambda a, b, c: self.events.put(("progress", (a, b, c))), self.cancel.is_set)
@@ -282,13 +315,13 @@ class App(tk.Tk):
         self.current = None
         self.certificates = []
         self.tree.delete(*self.tree.get_children())
-        self.canvas.delete("all")
+        self.clear_previews()
         self.update_summary()
         self.detail.set("Field settings changed. Scan again to check this module's placement.")
         self.status.set("Choose the matching image and scan again. Blank-space mode searches for clear space; signature mode applies a visible image.")
 
     def turn_certificate(self, amount):
-        items = self.tree.get_children()
+        items = tuple(i for i in self.file_rows if self.tree.exists(i)) or tuple(i for i in self.tree.get_children() if i.isdigit())
         if not items:
             return
         selected = self.tree.selection()
@@ -356,16 +389,14 @@ class App(tk.Tk):
                     value, total = value
                     self.certificates = value
                     self.current = None
-                    self.tree.delete(*self.tree.get_children())
-                    for i, cert in enumerate(value):
-                        state = self.certificate_state(cert)
-                        self.tree.insert("", "end", iid=str(i), text=str(cert.path.resolve().relative_to(Path(self.source.get()).resolve())),
-                                         values=(state,), tags=(state,))
+                    self.clear_previews()
+                    self.populate_tree(value)
                     counts = {state: sum(self.certificate_state(c) == state for c in value)
                               for state in ("ready", "review", "occupied", "stamped", "signed", "error")}
                     self.status.set(f"Checked {len(value)}/{total} PDFs · " + " · ".join(f"{k}: {v}" for k, v in counts.items())
                                     + (" · SCAN CANCELLED" if len(value) < total else ""))
                     if value:
+                        self.notebook.select(self.review_tab)
                         self.tree.selection_set("0")
                     self.update_summary()
                 elif kind == "export":
@@ -382,10 +413,29 @@ class App(tk.Tk):
 
     def select(self, event=None):
         selected = self.tree.selection()
-        if selected:
+        if selected and selected[0].isdigit():
             self.current = self.certificates[int(selected[0])]
             self.page_index = 0
             self.preview()
+
+    def populate_tree(self, certificates):
+        from folder_structure import input_directories
+        self.tree.delete(*self.tree.get_children())
+        self.file_rows = []
+        directories = input_directories(self.source.get(), self.output.get())
+        self.folder_count = len(directories)
+        for relative in sorted(directories, key=lambda path: (len(Path(path).parts), path.casefold())):
+            parent = Path(relative).parent.as_posix()
+            self.tree.insert("" if parent == "." else "folder:" + parent, "end",
+                             iid="folder:" + relative, text=Path(relative).name, values=("",), open=True)
+        root = Path(self.source.get()).resolve()
+        for index, cert in enumerate(certificates):
+            relative = cert.path.resolve().relative_to(root)
+            parent = relative.parent.as_posix()
+            state = self.certificate_state(cert)
+            self.tree.insert("" if parent == "." else "folder:" + parent, "end", iid=str(index),
+                             text=relative.name, values=("area review" if state == "occupied" else state,), tags=(state,))
+            self.file_rows.append(str(index))
 
     def open_email(self):
         if self.busy:
@@ -413,7 +463,8 @@ class App(tk.Tk):
     def refresh_states(self):
         for i, cert in enumerate(self.certificates):
             state = self.certificate_state(cert)
-            self.tree.item(str(i), values=(state,), tags=(state,))
+            if self.tree.exists(str(i)):
+                self.tree.item(str(i), values=("area review" if state == "occupied" else state,), tags=(state,))
         self.update_summary()
 
     def update_summary(self):
@@ -423,8 +474,9 @@ class App(tk.Tk):
         try:
             counts = batch_preflight(self.certificates, self.source.get(), self.output.get(),
                                      self.mode.get(), self.require_approval.get())
-            self.batch_summary.set(f"Batch: {counts['total']} · Ready: {counts['ready']} · Needs review: {counts['review']}"
-                                   f" · Occupied: {counts['occupied']} · Already applied: {counts['already_applied']}"
+            pages = sum(len(c.pages) for c in self.certificates)
+            self.batch_summary.set(f"Batch: {counts['total']} PDFs / {pages} pages · Ready: {counts['ready']} · Needs review: {counts['review']}"
+                                   f" · Content review: {counts['occupied']} · Already applied: {counts['already_applied']}"
                                    f" · Errors: {counts['errors']} · Output exists: {counts['existing_output']}")
         except ValueError as exc:
             self.batch_summary.set(str(exc))
@@ -440,15 +492,12 @@ class App(tk.Tk):
         self.preview_timer = self.after(200, self.preview)
 
     def preview(self):
-        self.canvas.delete("all")
+        self.viewer.clear()
         self.render_context = None
         if not self.current:
             return
-        if self.current.error:
-            self.detail.set(self.current.error)
-            return
-        if not self.current.pages:
-            self.detail.set("No readable pages.")
+        if self.current.error or not self.current.pages:
+            self.detail.set(self.current.error or "No readable pages.")
             return
         self.page_index = min(self.page_index, len(self.current.pages) - 1)
         placement = self.current.pages[self.page_index]
@@ -458,51 +507,74 @@ class App(tk.Tk):
                 if (self.overlay.get() and self.active_image() and placement.rect
                         and placement.status not in ("occupied", "stamped")):
                     apply_stamp(page, placement, stamp_bytes(self.active_image(), self.opacity.get(), self.white.get()))
-                w, h = max(100, self.canvas.winfo_width()), max(100, self.canvas.winfo_height())
-                scale = min((w - 20) / page.rect.width, (h - 20) / page.rect.height)
-                pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
-                self.photo = ImageTk.PhotoImage(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
-                ox, oy = (w - pix.width) / 2, (h - pix.height) / 2
-                self.canvas.create_image(ox, oy, anchor="nw", image=self.photo)
-                self.render_context = (scale, ox, oy, page.derotation_matrix, page_bounds(page))
-                if placement.rect:
-                    r = fitz.Rect(placement.rect) * page.rotation_matrix
-                    self.canvas.create_rectangle(ox + r.x0 * scale, oy + r.y0 * scale,
-                                                 ox + r.x1 * scale, oy + r.y1 * scale,
-                                                 outline=("#b42318" if placement.status == "occupied" else
-                                                          "#0c9b75" if placement.status in ("ready", "approved") else "#ec940f"), width=2)
-            self.detail.set(f"Page {self.page_index + 1}/{len(self.current.pages)} · {placement.status.upper()} · {placement.reason}")
+                self.viewer.show_page(page, placement)
+                self.photo, self.render_context = self.viewer.photo, self.viewer.context
+                if self.large_window and self.large_window.winfo_exists():
+                    self.large_viewer.show_page(page, placement)
+                    self.large_window.title(f"Large preview | {self.current.path.name} | Page {self.page_index + 1}/{len(doc)}")
+            display_status = "AREA NEEDS REVIEW" if placement.status == "occupied" else "ALREADY APPLIED BY THIS TOOL" if placement.status == "stamped" else placement.status.upper()
+            self.detail.set(f"{self.current.path.name} · Page {self.page_index + 1}/{len(self.current.pages)} · {display_status} · {placement.reason}")
         except Exception as exc:
             self.detail.set(f"Preview unavailable: {exc}")
 
-    def drag_start(self, event):
-        if (not self.busy and self.render_context and self.current
-                and self.current.pages[self.page_index].status != "stamped"):
-            self.start_point = (event.x, event.y)
+    def clear_previews(self):
+        self.viewer.clear()
+        self.photo, self.render_context = None, None
+        if self.large_window and self.large_window.winfo_exists():
+            self.large_viewer.clear()
 
-    def drag_move(self, event):
-        if self.start_point:
-            self.canvas.delete("drag")
-            self.canvas.create_rectangle(*self.start_point, event.x, event.y, outline="#ec940f", width=2, tags="drag")
-
-    def drag_end(self, event):
-        if self.busy or not self.start_point or not self.render_context:
-            self.start_point = None
+    def open_large_preview(self):
+        if not self.current or self.current.error:
             return
-        x, y = self.start_point
-        self.start_point = None
-        scale, ox, oy, inverse, bounds = self.render_context
-        rect = fitz.Rect(min(x, event.x), min(y, event.y), max(x, event.x), max(y, event.y))
-        rect = fitz.Rect((rect.x0 - ox) / scale, (rect.y0 - oy) / scale,
-                         (rect.x1 - ox) / scale, (rect.y1 - oy) / scale) * inverse
-        rect &= bounds
-        if rect.width >= 18 and rect.height >= 18:
-            with fitz.open(self.current.path) as doc:
-                checked = check_area(doc[self.page_index], rect, ignore_underline=self.current.operation == "signature")
-            checked.kind = self.current.operation
-            if checked.status == "ready":
-                checked.status, checked.reason = "review", "Custom area. Inspect the preview, then approve."
-            self.current.pages[self.page_index] = checked
+        if self.large_window and self.large_window.winfo_exists():
+            self.large_window.lift()
+            return
+        from pdf_preview import PDFPreview
+        self.large_window = tk.Toplevel(self)
+        self.large_window.title("Large certificate preview")
+        self.large_window.geometry("1200x900")
+        try: self.large_window.state("zoomed")
+        except tk.TclError: pass
+        bar = ttk.Frame(self.large_window, padding=8)
+        bar.pack(fill="x")
+        for label, command in [("◀ PDF", lambda: self.turn_certificate(-1)), ("PDF ▶", lambda: self.turn_certificate(1)),
+                               ("◀ Page", lambda: self.turn(-1)), ("Page ▶", lambda: self.turn(1)),
+                               ("Approve placement", self.approve)]:
+            ttk.Button(bar, text=label, command=command).pack(side="left", padx=4)
+        ttk.Label(self.large_window, textvariable=self.detail, wraplength=1150, padding=8).pack(fill="x")
+        self.large_viewer = PDFPreview(self.large_window, self.schedule_preview, self.apply_custom_area)
+        self.large_viewer.pack(fill="both", expand=True, padx=10, pady=5)
+        self.large_viewer.zoom.set("Fit page")
+        self.large_window.update_idletasks()
+        self.preview()
+
+    def apply_custom_area(self, rect):
+        if self.busy or not self.current or self.current.error:
+            return
+        existing = self.current.pages[self.page_index]
+        if existing.status == "stamped":
+            messagebox.showinfo("Already applied", "This tool has already applied an image for this module on this page.")
+            return
+        with fitz.open(self.current.path) as doc:
+            checked = check_area(doc[self.page_index], rect, ignore_underline=self.current.operation == "signature")
+        checked.kind = self.current.operation
+        if checked.status == "ready":
+            checked.status, checked.reason = "review", "Custom area selected. Inspect the image preview, then approve this placement."
+        self.current.pages[self.page_index] = checked
+        self.preview()
+        self.refresh_states()
+
+    def suggest_clear_area(self):
+        if self.busy or not self.current or self.current.error:
+            return
+        if self.current.operation == "signature":
+            messagebox.showinfo("Signature placement", "Use the signatory line or draw a reviewed area for the signature.")
+            return
+        from blank_space import detect_blank_space
+        with fitz.open(self.current.path) as doc:
+            placement = detect_blank_space(doc[self.page_index])
+        placement.kind = self.current.operation
+        self.current.pages[self.page_index] = placement
         self.preview()
         self.refresh_states()
 
@@ -511,10 +583,14 @@ class App(tk.Tk):
             return
         p = self.current.pages[self.page_index]
         if p.status == "occupied":
-            messagebox.showinfo("Existing ink detected", "This area may already be stamped. It will be skipped. Draw a clear area only if the detected box is wrong.")
-            return
+            accepted = messagebox.askyesno("Review artwork / content",
+                "This area contains visible content or background artwork. That does not prove there is a stamp.\n\nInspect it in the large preview. Apply your image to this exact area anyway? Original content will remain underneath.")
+            if not accepted:
+                return
+            p.overlap_approved = True
         if p.rect and p.status != "stamped":
-            p.status, p.reason = "approved", "Placement approved in preview."
+            original_reason = p.reason
+            p.status, p.reason = "approved", (("Operator explicitly approved content/artwork overlap. " if p.overlap_approved else "Placement approved in preview. ") + "Detection: " + original_reason)
             self.preview()
             self.refresh_states()
 

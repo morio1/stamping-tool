@@ -18,7 +18,7 @@ Every document and selected page is analyzed separately. Unit counts do not dete
 2. Choose the extracted input folder or import one/more ZIP batches. Choose a fresh output folder.
 3. Select the intended pages: first, last, or all. Scan the batch.
 4. The detector first tries the lower page corners, then searches other positions from the bottom upward. It uses an area up to 170 x 70 PDF points, reduced for smaller pages, with an 8-point clear buffer and 24-point page margins. The stamp image is fitted proportionally inside that area.
-5. Both extracted word positions and the rendered page are checked. Scanned text, images, rules, visible marks, logos and annotations can block a candidate. A region must pass both checks before being marked ready.
+5. Both extracted word positions and the rendered page are checked. Scanned text, images, rules, strong visible marks, logos and annotations can block a candidate. White clear regions can be ready automatically. Smooth pale backgrounds can also be ready when extracted word positions and raster checks establish clear space; uncertain image-only backgrounds are offered for review. None of these background warnings is proof of an existing stamp.
 6. Preview the result. Aesthetically suitable placement cannot be guaranteed just by detecting empty space: for example, a blank strip may be outside the printed certificate frame. Move it manually if necessary. Enable per-page approval when every result must be inspected.
 7. Export ready PDFs and the optional ZIP. If no sufficiently clear area is available, the file goes to review and is not stamped automatically.
 
@@ -47,7 +47,8 @@ The signature module inserts a visible image. It does not issue or verify a cryp
 | Stamp run | The stamp image is embedded in the PDF. The report status is `stamped` |
 | Signature run | The signature image is embedded in the PDF. The report status is `signed` |
 | Audit | An `audit-<timestamp>-<id>.json` file with each source path, source/output SHA-256 hashes where available, operation, page placements, skips and errors |
-| Optional ZIP | A sibling ZIP containing only this run's successful PDFs and its audit report, retaining regional subfolders |
+| Folder map | An `audit-<timestamp>-<id>-folders.json` companion listing original directories, including empty folders |
+| Optional ZIP | A sibling ZIP containing this run's successful PDFs, both metadata files and the original directory hierarchy, including empty folders |
 | Review-only report | A JSON analysis report saved using **Save review report**, without modifying certificates |
 
 PDFs remain separate files. They are not converted into JPEGs and are not merged into one large PDF. The ZIP is a delivery bundle around the PDFs; the individual files also remain in the output folder. Original PDFs/ZIPs and uploaded stamp/signature images are not overwritten. Existing output PDFs are never replaced.
@@ -63,14 +64,20 @@ Signed Certificates/
   Nairobi/Student-A.pdf
   Mombasa/Student-B.pdf
   audit-20261117-...json
+  audit-20261117-...-folders.json
 
 Signed Certificates-<id>.zip
   Nairobi/Student-A.pdf
   Mombasa/Student-B.pdf
   audit-20261117-...json
+  audit-20261117-...-folders.json
 ```
 
 If all 1,000 source PDFs pass, the output contains 1,000 processed PDFs plus the report. If 20 need review, a successful run may produce 980 PDFs and a report accounting for the other 20. Do not assume ZIP creation means every input was processed. Cancelled batches retain completed PDFs and their report, but do not automatically create the normal final ZIP.
+
+Version 1.2 also preserves empty source folders and writes the folder-map companion. The input tree is shown in Review rather than a flattened filename list. Non-PDF file contents are not copied. A PDF containing seven certificates remains one seven-page PDF; the default desktop target is all pages. The program does not split pages into separate recipient files.
+
+For decorated certificates, choose **Stamp in a clear space** on Start. In Review, use **Fit width**, **Fit page**, percentage zoom, scrollbars, or **Large preview**. If there is pale background artwork, inspect the review-only suggestion and approve it, or draw a different area. **Content review** only means there is content in the proposed area, not that the whole certificate is already stamped. Explicit artwork-overlap approval is available and recorded in the audit. Avoid covering words or signatures.
 
 ## Stamp and signature on the same 1,000 PDFs
 

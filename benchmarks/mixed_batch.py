@@ -84,7 +84,8 @@ def main():
                 allowed = fitz.Rect(cert.pages[0].rect) + (-.1, -.1, .1, .1)
                 assert allowed.contains(fitz.Rect(images[0]["bbox"]))
         with zipfile.ZipFile(result) as zipped:
-            assert len(zipped.namelist()) == args.count + 1 and zipped.testzip() is None
+            assert len([n for n in zipped.namelist() if n.endswith(".pdf")]) == args.count
+            assert zipped.testzip() is None
         summary = {"synthetic_certificates": args.count, "module": args.module, "units": "1-7", "rotations": [0,90,180,270],
                    expected: args.count, "originals_unchanged": True,
                    "all_overlay_bounds_verified": True,

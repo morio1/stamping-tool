@@ -16,7 +16,7 @@ def extract_pdfs(archive, destination, progress=None, cancelled=None,
                  max_bytes=20 * 1024**3, max_files=100000):
     destination = Path(destination).resolve()
     destination.mkdir(parents=True, exist_ok=True)
-    total_bytes, seen, files = 0, set(), []
+    total_bytes, seen, files, directories = 0, set(), [], set()
     with zipfile.ZipFile(archive) as source:
         infos = source.infolist()
         if len(infos) > max_files:
@@ -32,11 +32,15 @@ def extract_pdfs(archive, destination, progress=None, cancelled=None,
                 raise ValueError("ZIP symbolic links are not supported")
             if info.flag_bits & 1:
                 raise ValueError("Encrypted ZIPs are not supported. Extract them locally first.")
-            if info.is_dir() or path.suffix.lower() != ".pdf":
-                continue
             if any(p.split(".")[0].upper() in {"CON", "PRN", "AUX", "NUL", *[f"COM{i}" for i in range(1, 10)],
                                                *[f"LPT{i}" for i in range(1, 10)]} for p in path.parts):
                 raise ValueError("ZIP contains a filename reserved by Windows")
+            directory = path if info.is_dir() else path.parent
+            for parent in (directory, *directory.parents):
+                if str(parent) != ".":
+                    directories.add(parent)
+            if info.is_dir() or path.suffix.lower() != ".pdf":
+                continue
             key = str(path).casefold()
             if key in seen:
                 raise ValueError("ZIP contains duplicate PDF paths")
@@ -52,6 +56,11 @@ def extract_pdfs(archive, destination, progress=None, cancelled=None,
             raise ValueError("ZIP contains no PDFs. Extract nested ZIPs first.")
         if shutil.disk_usage(destination).free < total_bytes + 100 * 1024**2:
             raise ValueError("Not enough disk space to extract this ZIP")
+        for directory in sorted(directories):
+            target = destination.joinpath(*directory.parts)
+            if not target.resolve().is_relative_to(destination):
+                raise ValueError("ZIP directory escapes the import folder")
+            target.mkdir(parents=True, exist_ok=True)
         written = 0
         for index, (info, target) in enumerate(files):
             if cancelled and cancelled():
@@ -105,6 +114,16 @@ def package_results(output, report, audit, destination=None, progress=None, canc
     successes = [r for r in report if r["status"] in ("stamped", "signed")]
     try:
         with zipfile.ZipFile(temp, "w", compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
+            from folder_structure import map_path
+            import json
+            mapping = map_path(audit)
+            if mapping.exists():
+                for relative in json.loads(mapping.read_text(encoding="utf-8"))["directories"]:
+                    directory = (output / relative).resolve()
+                    if not directory.is_relative_to(output):
+                        raise ValueError("Invalid directory mapping")
+                    archive.writestr(directory.relative_to(output).as_posix().rstrip("/") + "/", b"")
+                archive.write(mapping, arcname=mapping.name)
             for index, row in enumerate(successes):
                 if cancelled and cancelled():
                     raise ImportCancelled("ZIP export cancelled; stamped PDFs and report are preserved")

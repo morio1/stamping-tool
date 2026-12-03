@@ -25,6 +25,7 @@ class Placement:
     status: str
     reason: str
     kind: str = "stamp"
+    overlap_approved: bool = False
 
 
 @dataclass
@@ -78,7 +79,7 @@ def check_area(page, rect, ignore_underline=False):
     if ignore_underline:
         text = text.replace("_", "").strip()
     if text:
-        return Placement(tuple(rect), "occupied", "Existing text or stamp occupies the box. Skipped to prevent covering it.")
+        return Placement(tuple(rect), "occupied", "Text/content is inside this proposed area. This does not prove the certificate is stamped. Draw another area or review it explicitly.")
     pix = page.get_pixmap(matrix=fitz.Matrix(1, 1), clip=interior * page.rotation_matrix,
                           colorspace=fitz.csRGB, alpha=False)
     data = pix.samples
@@ -87,7 +88,7 @@ def check_area(page, rect, ignore_underline=False):
     coloured = sum(max(data[i:i + 3]) - min(data[i:i + 3]) > 45
                    and min(data[i:i + 3]) < 190 for i in range(0, len(data), 3)) / total
     if dark > 0.025 or coloured > 0.004:
-        return Placement(tuple(rect), "occupied", "Possible existing stamp, signature or other ink in the field. Skipped to prevent overlap.")
+        return Placement(tuple(rect), "occupied", "Visible ink, content or artwork is inside this area; it is not confirmed as an existing stamp. Review the placement before applying an image.")
     return Placement(tuple(rect), "ready", "Label and empty stamp box detected.")
 
 
@@ -161,7 +162,7 @@ def detect(page, ocr=False, labels=None):
             return Placement(None, "review", f"OCR unavailable: {exc}")
     anchors = stamp_labels(page, textpage, labels)
     if len(anchors) != 1:
-        return Placement(None, "review", "No unique stamp label found. Draw the stamp box in preview.")
+        return Placement(None, "review", "No unique printed stamp field found. Use blank-space mode, or draw and approve an area. A signature elsewhere does not block stamping.")
     anchor = anchors[0]
     candidates = []
     for r in vector_boxes(page):
@@ -328,6 +329,8 @@ def batch_export(certificates, source, output, image, mode="first", progress=Non
     if output == source or source.is_relative_to(output):
         raise ValueError("Output must be separate from the input folder or its parents")
     output.mkdir(parents=True, exist_ok=True)
+    from folder_structure import mirror_directories, write_map
+    directories = mirror_directories(source, output)
     report = []
     for index, cert in enumerate(certificates):
         if cancelled and cancelled():
@@ -346,4 +349,5 @@ def batch_export(certificates, source, output, image, mode="first", progress=Non
             progress(index + 1, len(certificates), entry["status"])
     audit = output / f"audit-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}.json"
     audit.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    write_map(audit, directories, len(certificates))
     return audit, report

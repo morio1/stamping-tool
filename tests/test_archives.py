@@ -24,10 +24,35 @@ def test_zip_batch_preserves_regions_and_exports_only_current_results(tmp_path, 
         (output / "stale.pdf").write_bytes(b"old")
         result = package_results(output, report, audit)
         with zipfile.ZipFile(result) as z:
-            assert sorted(z.namelist()) == sorted(["Regional Centre/a.pdf", audit.name])
+            from folder_structure import map_path
+            assert sorted(z.namelist()) == sorted(["Regional Centre/", "Regional Centre/a.pdf", audit.name, map_path(audit).name])
             assert z.testzip() is None
         with pytest.raises(FileExistsError):
             package_results(output, report, audit, result)
+    finally:
+        session.cleanup()
+
+
+def test_nested_zip_and_empty_folders_are_mirrored(tmp_path, stamp):
+    from folder_structure import map_path
+    path = certificate(tmp_path / "original.pdf")
+    archive = tmp_path / "input.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.write(path, "Uploaded Folder/Region/Course/Certificate.pdf")
+        z.writestr("Uploaded Folder/Empty/", b"")
+        z.writestr("Uploaded Folder/Notes/readme.txt", "Not copied")
+    session, root = import_archives([archive])
+    try:
+        output = tmp_path / "output"
+        audit, report = batch_export([inspect(p) for p in discover(root)], root, output, stamp)
+        assert (output / "Uploaded Folder/Region/Course/Certificate.pdf").exists()
+        assert (output / "Uploaded Folder/Empty").is_dir()
+        assert (output / "Uploaded Folder/Notes").is_dir()
+        assert not (output / "Uploaded Folder/Notes/readme.txt").exists()
+        with zipfile.ZipFile(package_results(output, report, audit)) as zipped:
+            assert "Uploaded Folder/Empty/" in zipped.namelist()
+            assert "Uploaded Folder/Region/Course/Certificate.pdf" in zipped.namelist()
+            assert map_path(audit).name in zipped.namelist()
     finally:
         session.cleanup()
 
