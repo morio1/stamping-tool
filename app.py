@@ -19,7 +19,7 @@ from dataclasses import asdict
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Cert Stamp Pro 1.2 | Start · Review · Export")
+        self.title("Cert Stamp Pro 1.3 | Start · Review · Export")
         self.geometry("1380x900")
         self.minsize(1050, 740)
         self.configure(bg="#edf2f7")
@@ -36,6 +36,7 @@ class App(tk.Tk):
         self.last_audit = ""
         self.large_window = None
         self.large_viewer = None
+        self.background_editor = None
         self.zip_output = tk.BooleanVar(value=True)
         self.output = tk.StringVar()
         self.stamp = tk.StringVar()
@@ -118,6 +119,9 @@ class App(tk.Tk):
             button = ttk.Button(image_frame, text="Browse…", command=command)
             button.grid(row=row, column=2, padx=6)
             self.controls.append(button)
+            clean_button = ttk.Button(image_frame, text="Remove background…", command=lambda target=variable: self.clean_background(target))
+            clean_button.grid(row=row, column=3, padx=4)
+            self.controls.append(clean_button)
         ttk.Label(image_frame, text="Field label / signatory role", width=24).grid(row=2, column=0, sticky="w")
         entry = ttk.Entry(image_frame, textvariable=self.field_label)
         entry.grid(row=2, column=1, sticky="ew", pady=4)
@@ -308,6 +312,26 @@ class App(tk.Tk):
 
     def active_image(self):
         return self.signature.get() if self.operation.get() == "signature" else self.stamp.get()
+
+    def clean_background(self, variable):
+        if self.busy:
+            return
+        if not variable.get():
+            messagebox.showinfo("Choose image", "Browse to a stamp or signature image first, then click Remove background.")
+            return
+        if self.background_editor and self.background_editor.winfo_exists():
+            self.background_editor.lift()
+            return
+        from background_editor import BackgroundEditor
+        def saved(path):
+            variable.set(path)
+            self.white.set(False)
+            self.status.set("Cleaned transparent PNG selected. Check it on the certificate preview before export.")
+            self.preview()
+        try:
+            self.background_editor = BackgroundEditor(self, variable.get(), saved)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Image cleanup", str(exc))
 
     def reset_analysis(self):
         if self.busy:

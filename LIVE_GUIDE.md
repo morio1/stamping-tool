@@ -29,6 +29,8 @@ For stamp and signature together, stamp first, then select the stamped output as
 
 ## Detailed guides
 
+To clean a stamp JPEG inside the app, select it on Start and click **Remove background…**. Compare original/cleaned images, adjust the strength and paper-colour mode, then **Save transparent PNG & use**. The original stays unchanged. Use the same control for a signature image. Check the cleaned result on your certificate before export; high strength can remove faint ink.
+
 - [Modules and exact exports](guides/MODULES_AND_EXPORTS.md)
 - [Mixed batches of 1,000 certificates](guides/BATCH_GUIDE.md)
 - [Gmail setup, recipient mapping and delivery review](guides/EMAIL_GUIDE.md)

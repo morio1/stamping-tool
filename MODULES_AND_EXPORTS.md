@@ -12,6 +12,12 @@ Developed and maintained by **[Willy Wanjau (@morio1)](https://github.com/morio1
 
 Every document and selected page is analyzed separately. Unit counts do not determine coordinates. A student's seven subjects can shift a field without affecting another student's placement, because their actual page geometry is checked independently.
 
+## Image background cleanup
+
+Browse to the stamp or signature image on Start and click its **Remove background…** button. The editor compares the original with a cleaned checkerboard preview. White/off-white paper mode removes light paper; uniform-border-colour mode estimates a plain background colour from the edges. Removal strength controls how much colour is removed. This affects matching colour throughout the image, including white spaces inside a stamp's ring.
+
+Save using **Save transparent PNG & use**. The original is preserved, and the new PNG is selected automatically. The quick white-cleanup checkbox is switched off because the selected PNG is already cleaned. Ink strength still controls the final certificate overlay. Always preview faint ink and edges on the actual certificate; complex photo backgrounds are not reliably separated by this local colour-based cleaner.
+
 ## Blank-space stamping: certificates without a stamp field
 
 1. Select `blank-space` under Module, and select your stamp image. The Field label setting is not used in this module.

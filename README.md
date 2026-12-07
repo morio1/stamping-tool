@@ -4,6 +4,12 @@
 
 For the clean operational download, use the **Live Stamping ZIP** on the [Releases page](https://github.com/morio1/stamping-tool/releases/latest). Extract it and double-click `Live Stamping/start.bat`. The source repository also includes development tests and verification tools; they are intentionally excluded from the operational ZIP.
 
+## Remove an uploaded stamp's background
+
+On **Start & module**, browse to your stamp JPEG/PNG, then click **Remove background…** beside it. The editor shows the original and a cleaned transparency-checkerboard preview. Choose **White / off-white paper**, or **Detect uniform border colour** for another plain paper colour. Adjust removal strength until the paper disappears and the ink remains, then click **Save transparent PNG & use**. The cleaned file is selected automatically; inspect it on the certificate in Review before export. Your original image is not overwritten. The same feature is available beside the signature image.
+
+The cleaner removes matching background colour inside closed stamp outlines as well as outside them, preserves existing transparency, and honours image orientation. Too much strength can remove pale ink; reduce it if detail disappears. It is designed for paper/uniform backgrounds, not arbitrary busy photographs. The simpler white-background checkbox remains available for quick automatic cleanup.
+
 A local Python desktop tool with separate modules for batch stamping and visible signature images on certificate PDFs. Choose an extracted folder or import one or more ZIP batches, select your image once, preview placement on any page, then export copies and an optional ZIP with the same filenames and regional subfolders.
 
 Choose `stamp` for a labelled stamp box, `blank-space` for a certificate with no designated stamp field, or `signature` for a labelled signature line. Read the detailed [modules and export guide](MODULES_AND_EXPORTS.md) for each workflow, a 1,000-certificate signature batch, and exactly what the PDF/ZIP/report exports contain.

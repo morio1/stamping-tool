@@ -1,5 +1,9 @@
 # Review and changes
 
+## Version 1.3 image background editor
+
+Start now provides a dedicated Remove background control for each uploaded stamp/signature. The editor supports paper-white and uniform border-colour modes, adjustable strength, original/cleaned checkerboard previews and save-as-transparent-PNG selection. Original files are protected. The shared quick cleanup also uses the same background-removal implementation, with alpha/opacity applied once and image orientation honoured. Tests cover paper inside closed outlines, coloured ink, existing transparency, JPEG inputs, aggressive settings and desktop save/use behavior. This is colour-based image preparation, not arbitrary photographic subject segmentation.
+
 ## Version 1.2 usability and real-layout correction
 
 The reported interface gave setup fields most of the vertical space and reduced a portrait certificate to an unreadable thumbnail. Setup, review and export are now separate numbered screens. Review has a larger viewer with scrollbars, Fit width/Fit page, percentage zoom, a large-preview window and zoom/scroll-aware area selection.

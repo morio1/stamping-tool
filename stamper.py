@@ -45,18 +45,17 @@ def digest(path):
     return h.hexdigest()
 
 
-def stamp_bytes(path, opacity=0.9, remove_white=False):
+def stamp_bytes(path, opacity=0.9, remove_white=False, background_strength=35):
     if not 0 < opacity <= 1:
         raise ValueError("Opacity must be greater than zero and at most one.")
-    with Image.open(path) as source:
-        image = source.convert("RGBA")
-    # Optional white-paper removal preserves coloured ink and antialiasing.
-    pixels = []
-    for r, g, b, a in (image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()):
-        if remove_white:
-            a = round(a * (255 - min(r, g, b)) / 255)
-        pixels.append((r, g, b, round(a * opacity)))
-    image.putdata(pixels)
+    from image_background import read_image, remove_background
+    image = read_image(path)
+    if remove_white:
+        try:
+            image = remove_background(image, background_strength)
+        except ValueError as exc:
+            raise ValueError("The selected image is entirely transparent after cleanup. Reduce removal strength or use the background editor.") from exc
+    image.putalpha(image.getchannel("A").point([round(value * opacity) for value in range(256)]))
     if image.getbbox() is None:
         raise ValueError("The selected image is entirely transparent.")
     image = image.crop(image.getbbox())

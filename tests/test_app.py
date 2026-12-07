@@ -240,3 +240,31 @@ def test_zoomed_area_selection_accounts_for_scroll(tmp_path, desktop_window, mon
     window.viewer.zoom.set("Fit width")
     window.current = None
     window.clear_previews()
+
+
+@pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="Desktop display required")
+def test_background_editor_saves_and_selects_transparent_png(tmp_path, desktop_window, monkeypatch):
+    from PIL import Image, ImageDraw
+    from background_editor import filedialog
+    from stamper import digest
+    window = desktop_window
+    source = tmp_path / "original-stamp.png"
+    image = Image.new("RGB", (120,80), (245,240,230))
+    ImageDraw.Draw(image).rectangle((15,15,105,65), outline="blue", width=5)
+    image.save(source)
+    original_hash = digest(source)
+    target = tmp_path / "cleaned.png"
+    window.stamp.set(str(source))
+    window.white.set(True)
+    window.clean_background(window.stamp)
+    editor = window.background_editor
+    editor.refresh()
+    assert editor.cleaned.getpixel((60,40))[3] == 0
+    monkeypatch.setattr(filedialog, "asksaveasfilename", lambda **kwargs: str(target))
+    editor.save()
+    assert window.stamp.get() == str(target.resolve())
+    assert window.white.get() is False
+    assert digest(source) == original_hash
+    with Image.open(target) as result:
+        assert result.mode == "RGBA" and result.getpixel((60,40))[3] == 0
+    window.background_editor = None
