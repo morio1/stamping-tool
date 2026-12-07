@@ -19,7 +19,7 @@ from dataclasses import asdict
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Cert Stamp Pro 1.3 | Start · Review · Export")
+        self.title("Cert Stamp Pro 1.4 | Start · Review · Export")
         self.geometry("1380x900")
         self.minsize(1050, 740)
         self.configure(bg="#edf2f7")
@@ -44,6 +44,7 @@ class App(tk.Tk):
         self.operation = tk.StringVar(value="stamp")
         self.field_label = tk.StringVar()
         self.require_approval = tk.BooleanVar(value=False)
+        self.reuse_scope = tk.StringVar(value="Current subfolder + children")
         self.status = tk.StringVar(value="Start by choosing a module, then select a folder or ZIP batch.")
         self.batch_summary = tk.StringVar(value="Scan a batch to see ready and review totals.")
         self.mode = tk.StringVar(value="all")
@@ -149,6 +150,16 @@ class App(tk.Tk):
         self.controls.append(self.scan_button)
 
         ttk.Label(self.review_tab, textvariable=self.batch_summary, wraplength=1200).pack(fill="x", pady=(0, 7))
+        reuse_bar = ttk.Frame(self.review_tab)
+        reuse_bar.pack(fill="x", pady=(0, 7))
+        ttk.Label(reuse_bar, text="Reuse an approved stamp slot:").pack(side="left")
+        scope = ttk.Combobox(reuse_bar, textvariable=self.reuse_scope,
+                            values=("Current subfolder + children", "Entire uploaded batch"), state="readonly", width=29)
+        scope.pack(side="left", padx=8)
+        self.controls.append(scope)
+        reuse = ttk.Button(reuse_bar, text="Apply slot to matching PDFs", command=self.reuse_slot)
+        reuse.pack(side="left")
+        self.controls.append(reuse)
         pane = ttk.Panedwindow(self.review_tab, orient="horizontal")
         pane.pack(fill="both", expand=True)
         left, right = ttk.Frame(pane), ttk.Frame(pane)
@@ -431,6 +442,19 @@ class App(tk.Tk):
                     self.update_summary()
                     messagebox.showinfo("Export complete", f"Processed: {count}\nSkipped / errors / cancelled: {len(report) - count}\n\nReport: {audit}"
                                         + (f"\n\nZIP: {archive}" if archive else ""))
+                elif kind == "reuse":
+                    certificates, report, reference_index, reference_page = value
+                    self.certificates = certificates
+                    self.populate_tree(certificates)
+                    self.tree.selection_set(str(reference_index))
+                    self.select()
+                    self.page_index = reference_page
+                    self.preview()
+                    self.refresh_states()
+                    approved = sum(row["status"] == "approved" for row in report)
+                    review = sum(row["status"] in ("review", "skipped") for row in report)
+                    self.status.set(f"Shared slot: approved {approved} additional pages; {review} need review or were skipped. PDFs have not been exported yet.")
+                    messagebox.showinfo("Matching slot checked", f"Approved additional pages: {approved}\nReview / skipped: {review}\n\nInspect examples, then use Export. Different layouts and content in the slot are not approved automatically.")
         except queue.Empty:
             pass
         self.after(100, self.poll)
@@ -624,6 +648,27 @@ class App(tk.Tk):
             self.current.digest, self.current.pages, self.current.error = updated.digest, updated.pages, updated.error
             self.preview()
             self.refresh_states()
+
+    def reuse_slot(self):
+        if self.busy or not self.current or self.current.error:
+            return
+        if self.current.operation == "signature":
+            messagebox.showinfo("Stamp slot reuse", "This option reuses stamp placements. Signature fields are checked separately for their signatory roles.")
+            return
+        if self.current.pages[self.page_index].status != "approved":
+            messagebox.showinfo("Approve first", "Place the stamp on this certificate, inspect it and click Approve placement first.")
+            return
+        from shared_slot import reuse_approved_slot
+        reference_index = self.certificates.index(self.current)
+        reference_page = self.page_index
+        certificates = copy.deepcopy(self.certificates)
+        source, mode = self.source.get(), self.mode.get()
+        scope = "batch" if self.reuse_scope.get() == "Entire uploaded batch" else "subfolder"
+        def run():
+            report = reuse_approved_slot(certificates, reference_index, reference_page, source, mode, scope,
+                self.cancel.is_set, lambda a,b,c: self.events.put(("progress", (a,b,c))))
+            self.events.put(("reuse", (certificates, report, reference_index, reference_page)))
+        self.work(run)
 
     def export(self):
         if not self.certificates or not self.active_image() or not self.output.get():

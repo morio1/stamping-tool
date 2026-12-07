@@ -25,6 +25,21 @@ The signature module uses the same preview and export workflow, with a unique si
 
 Version 1.2 recreates the entire input directory tree in the output folder/ZIP, including empty subfolders, and saves an `audit-...-folders.json` companion. Successful PDFs retain their original paths and names. Skipped PDFs are accounted for in the per-file audit; non-PDF contents remain in the source. All pages is now the desktop default, so inspect the page count as well as the PDF count before exporting.
 
+## Reusing the first approved stamp across a subfolder
+
+1. Upload/select the certificate folder or ZIP batch. Choose `stamp` or `blank-space`, your image and intended target pages, then scan.
+2. In Review, select a representative PDF/page from the subfolder. Place the stamp, inspect it at a readable zoom and click **Approve placement**.
+3. At the top of Review, select **Current subfolder + children** to reuse within that PDF's folder and descendants, or **Entire uploaded batch** to consider all imported folders.
+4. Click **Apply slot to matching PDFs**. The reference page is read without the preview overlay so the stamp itself does not affect matching. Source-file hashes, page dimensions/rotation, whole-page appearance, local slot appearance, text and strong ink are checked. A detectable printed stamp field must not have moved.
+5. Matching clear pages receive the same approved rectangle. Different layouts, conflicting text/signatures/ink, changed inputs and moved fields remain for review. Previously applied images and individually approved placements are kept.
+6. Inspect the summary and representative matched PDFs. Export using the normal folder/ZIP workflow. Per-page approval mode accepts the shared-slot approvals, avoiding a manual click on every matching certificate.
+
+Scope controls where the slot is reused; it does not filter the normal export's uploaded batch. To process only one subfolder, choose that subfolder as the source. For a multi-page PDF, reuse checks each selected page independently. If one selected page still needs review, the whole PDF remains excluded until resolved.
+
+Reuse is deliberately restricted to matching page geometry and visuals. If subject counts move the printed stamp box, use normal per-page automatic box detection or approve a separate reference for that layout. Do not force a single slot across different layouts. Matching is heuristic, and sample inspection is still necessary.
+
+The shared slot is a batch-session action, not a permanently saved institution profile. Its reference PDF/page is retained in the output audit. This feature currently applies to stamp modules; signature roles continue through their separate detector.
+
 ## Handling a redesigned certificate
 
 Try the exact new field wording in **Field label**, then scan again. Unknown or raster-only fields can be positioned manually on each affected page. Do not assume an older certificate profile will fit a redesign. Preview a sample from each new layout before processing a full batch.

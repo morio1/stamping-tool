@@ -12,6 +12,8 @@ Developed and maintained by **[Willy Wanjau (@morio1)](https://github.com/morio1
 
 Every document and selected page is analyzed separately. Unit counts do not determine coordinates. A student's seven subjects can shift a field without affecting another student's placement, because their actual page geometry is checked independently.
 
+For identical layouts, approve a representative stamp placement and use **Apply slot to matching PDFs** in Review. Reuse can target that subfolder and descendants or the uploaded batch. It checks each selected page and local slot before approving the copied rectangle; changed/moved fields and content conflicts remain for review. The reference is logged in the audit. This is an optional, explicit reuse action, not unconditional copying of the first certificate's coordinates.
+
 ## Image background cleanup
 
 Browse to the stamp or signature image on Start and click its **Remove background…** button. The editor compares the original with a cleaned checkerboard preview. White/off-white paper mode removes light paper; uniform-border-colour mode estimates a plain background colour from the edges. Removal strength controls how much colour is removed. This affects matching colour throughout the image, including white spaces inside a stamp's ring.

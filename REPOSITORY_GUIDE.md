@@ -17,6 +17,7 @@ The source repository keeps development files so future changes remain testable.
 | `app.py` | Main desktop workflow: folder/ZIP input, module selection, previews, manual placement, approval, preflight totals and PDF/ZIP export |
 | `pdf_preview.py` | Shared scrollable PDF viewer with Fit width/Fit page/percentage zoom and accurate drag selection after zooming/panning |
 | `image_background.py` | Local colour-based removal of white/off-white or uniform paper backgrounds; preserves alpha and image orientation |
+| `shared_slot.py` | Reuse an approved stamp rectangle across visually matching pages, with subfolder/batch scope, unchanged-source checks and local text/ink rejection |
 | `background_editor.py` | Original/cleaned checkerboard previews, strength adjustment and save-as-transparent-PNG workflow for stamps/signatures |
 | `folder_structure.py` | Read and mirror the input hierarchy, preserve empty directories, and write the folder-map companion |
 | `stamper.py` | Shared certificate analysis, stamp-box recognition, occupancy checks, source hashes, protected-input checks, per-page image insertion and auditable export |

@@ -1,5 +1,11 @@
 # Review and changes
 
+## Version 1.4 approved-slot reuse
+
+Operators can approve the first stamp placement and apply that slot to matching certificates in its subfolder/descendants or across the uploaded batch. The matcher reads original pages, checks hashes and page geometry/rotation, compares whole-page and local appearance, and rejects text/strong ink in the slot. Where a printed stamp field is detectable, movement of that field blocks reuse. Individually approved and previously applied placements are kept. Shared approvals and their reference PDF/page are recorded in the ordinary export audit.
+
+Regression checks cover changed student text, folder scope, moved fields, existing ink, rotations, changed inputs, multi-page files and the desktop approve/reuse/export workflow. This matching is heuristic and limited to stamp modules; layout exceptions still require operator review.
+
 ## Version 1.3 image background editor
 
 Start now provides a dedicated Remove background control for each uploaded stamp/signature. The editor supports paper-white and uniform border-colour modes, adjustable strength, original/cleaned checkerboard previews and save-as-transparent-PNG selection. Original files are protected. The shared quick cleanup also uses the same background-removal implementation, with alpha/opacity applied once and image orientation honoured. Tests cover paper inside closed outlines, coloured ink, existing transparency, JPEG inputs, aggressive settings and desktop save/use behavior. This is colour-based image preparation, not arbitrary photographic subject segmentation.

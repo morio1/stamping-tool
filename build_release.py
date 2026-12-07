@@ -3,7 +3,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-RUNTIME = ("app.py", "archives.py", "blank_space.py", "cli.py", "email_delivery.py", "email_ui.py", "pdf_preview.py", "folder_structure.py", "background_editor.py", "image_background.py",
+RUNTIME = ("app.py", "archives.py", "blank_space.py", "cli.py", "email_delivery.py", "email_ui.py", "pdf_preview.py", "folder_structure.py", "background_editor.py", "image_background.py", "shared_slot.py",
            "signatures.py", "stamper.py", "start.bat", "requirements.txt")
 GUIDES = ("MODULES_AND_EXPORTS.md", "BATCH_GUIDE.md", "EMAIL_GUIDE.md")
 

@@ -26,6 +26,7 @@ class Placement:
     reason: str
     kind: str = "stamp"
     overlap_approved: bool = False
+    shared_slot_reference: str = ""
 
 
 @dataclass

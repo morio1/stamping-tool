@@ -10,6 +10,12 @@ On **Start & module**, browse to your stamp JPEG/PNG, then click **Remove backgr
 
 The cleaner removes matching background colour inside closed stamp outlines as well as outside them, preserves existing transparency, and honours image orientation. Too much strength can remove pale ink; reduce it if detail disappears. It is designed for paper/uniform backgrounds, not arbitrary busy photographs. The simpler white-background checkbox remains available for quick automatic cleanup.
 
+## Stamp once, reuse the slot on matching certificates
+
+In Review, place the stamp on a representative certificate and click **Approve placement**. Choose **Current subfolder + children** or **Entire uploaded batch**, then click **Apply slot to matching PDFs**. The tool checks every selected page for matching page size/rotation, visual layout and local background. It approves the same slot only where the text/ink checks pass. Different layouts, shifted printed stamp boxes and occupied slots go to review rather than receiving a copied placement. Existing individual approvals and previously applied images are preserved.
+
+Review the matched/skipped totals and a few examples, then export. Shared-slot decisions count as approvals when the approval-required option is enabled, so you do not have to click every matching certificate. The audit records the reference PDF/page in `shared_slot_reference`. This is a conservative visual-layout heuristic, not a guarantee that all similar-looking certificates are identical. See [the detailed batch guide](BATCH_GUIDE.md).
+
 A local Python desktop tool with separate modules for batch stamping and visible signature images on certificate PDFs. Choose an extracted folder or import one or more ZIP batches, select your image once, preview placement on any page, then export copies and an optional ZIP with the same filenames and regional subfolders.
 
 Choose `stamp` for a labelled stamp box, `blank-space` for a certificate with no designated stamp field, or `signature` for a labelled signature line. Read the detailed [modules and export guide](MODULES_AND_EXPORTS.md) for each workflow, a 1,000-certificate signature batch, and exactly what the PDF/ZIP/report exports contain.

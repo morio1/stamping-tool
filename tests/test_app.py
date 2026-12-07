@@ -268,3 +268,36 @@ def test_background_editor_saves_and_selects_transparent_png(tmp_path, desktop_w
     with Image.open(target) as result:
         assert result.mode == "RGBA" and result.getpixel((60,40))[3] == 0
     window.background_editor = None
+
+
+@pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="Desktop display required")
+def test_approved_slot_reuse_button_updates_matching_pdf_batch(tmp_path, stamp, desktop_window, monkeypatch):
+    from app import messagebox
+    window = desktop_window
+    window.operation.set("stamp")
+    window.reset_analysis()
+    source = tmp_path / "input"
+    paths = [certificate(source / "Region" / f"{i}.pdf") for i in range(3)]
+    image = tmp_path / "stamp.png"
+    image.write_bytes(stamp)
+    window.stamp.set(str(image))
+    window.source.set(str(source))
+    window.output.set(str(tmp_path / "out"))
+    window.mode.set("all")
+    window.require_approval.set(True)
+    window.certificates = [inspect(p) for p in paths]
+    window.populate_tree(window.certificates)
+    window.tree.selection_set("0")
+    window.select()
+    window.approve()
+    monkeypatch.setattr(window, "work", lambda fn: fn())
+    monkeypatch.setattr(messagebox, "showinfo", lambda *a, **kw: None)
+    window.reuse_slot()
+    window.poll()
+    assert all(c.pages[0].status == "approved" for c in window.certificates)
+    assert window.certificates[2].pages[0].shared_slot_reference
+    window.export()
+    window.poll()
+    assert len(list((tmp_path / "out" / "Region").glob("*.pdf"))) == 3
+    window.require_approval.set(False)
+    window.reset_analysis()

@@ -21,6 +21,8 @@ Choose a source folder or import ZIP files, select the matching image and a fres
 
 The default is all pages: a seven-page PDF remains a seven-page PDF, with each selected page checked independently. Fit width, Fit page, zoom percentages, scrollbars and Large preview make the certificate readable. Dragging to choose an area works at every zoom/scroll position.
 
+To avoid placing the stamp manually on every matching PDF, approve the first placement in Review, choose the reuse scope, and click **Apply slot to matching PDFs**. Matching clear pages receive the approved slot; different layouts or conflicting content remain for review. Check the totals and samples, then export. This works with approval-required mode and preserves the original folder hierarchy.
+
 Content/artwork warnings do not prove a certificate has a stamp. An existing signature elsewhere does not prohibit stamping a different area. Choose **Stamp in a clear space** when there is no printed field. Smooth pale backgrounds can be ready when text geometry and rendered marks both establish clear space; uncertain image-only backgrounds require review and approval. If a manually drawn area contains artwork, explicit content-overlap approval is available and recorded; avoid covering words or existing signatures.
 
 Source subfolders and empty folders are recreated in the output folder and ZIP. Successful PDFs retain their original relative paths and filenames. A folder-map JSON records the hierarchy; skipped PDFs are accounted for in the separate per-file audit. Non-PDF file contents are left in the source.
